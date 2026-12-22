@@ -35,16 +35,10 @@ It adds about 45 KB (gzip) to an app that already uses Vue. The only runtime dep
 Requires Vue 3.4 or later.
 
 ```bash
-npm install https://github.com/MrKryger/vue-html-editor/releases/download/v0.2.0/vue-html-editor-0.2.0.tgz
+npm install @mr-kryger/vue-html-editor
 ```
 
-You can also install a local copy of the archive:
-
-```bash
-npm install ./vendor/vue-html-editor-0.2.0.tgz
-```
-
-Install the archive, not the repository or its folder. The repository does not contain the built files, and installing a folder creates a symlink that can leave your app with two copies of Vue.
+Install it from npm rather than from the GitHub repository, which does not contain the built files.
 
 ## Quick start
 
@@ -53,8 +47,8 @@ Register the plugin once:
 ```ts
 // main.ts
 import { createApp } from 'vue'
-import HtmlEditorPlugin from 'vue-html-editor'
-import 'vue-html-editor/style.css'
+import HtmlEditorPlugin from '@mr-kryger/vue-html-editor'
+import '@mr-kryger/vue-html-editor/style.css'
 import App from './App.vue'
 
 createApp(App).use(HtmlEditorPlugin, { locale: 'en' }).mount('#app')
@@ -81,8 +75,8 @@ The plugin options accept every prop except `modelValue` and `disabled`, and app
 The plugin is optional. You can import the component directly instead:
 
 ```ts
-import { HtmlEditor } from 'vue-html-editor'
-import 'vue-html-editor/style.css'
+import { HtmlEditor } from '@mr-kryger/vue-html-editor'
+import '@mr-kryger/vue-html-editor/style.css'
 ```
 
 ## Showing saved HTML
@@ -161,7 +155,7 @@ Call them through a template ref:
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { HtmlEditor } from 'vue-html-editor'
+import { HtmlEditor } from '@mr-kryger/vue-html-editor'
 
 const html = ref('')
 const editorRef = ref<InstanceType<typeof HtmlEditor>>()
@@ -223,7 +217,7 @@ Describe the button in `customButtons`, then add its name to `toolbar`:
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { CustomButton } from 'vue-html-editor'
+import type { CustomButton } from '@mr-kryger/vue-html-editor'
 
 const html = ref('')
 const buttons: Record<string, CustomButton> = {
@@ -256,7 +250,7 @@ For anything more complex, use the `toolbar-end` slot. It receives `editor` and 
 English and Russian are built in. To change some labels or add a language, pass an object. Missing labels fall back to Russian, so start from `en`:
 
 ```ts
-import HtmlEditorPlugin, { en } from 'vue-html-editor'
+import HtmlEditorPlugin, { en } from '@mr-kryger/vue-html-editor'
 
 app.use(HtmlEditorPlugin, { locale: { ...en, bold: 'Strong' } })
 ```
@@ -305,7 +299,7 @@ Override the CSS variables on `.vhe`:
 | `--vhe-z` | `10` | Base `z-index` of the toolbar and panels |
 | `--vhe-sticky-top` | `0px` | Offset of the sticky toolbar, for pages with a fixed header |
 
-Load your CSS after `vue-html-editor/style.css`, or your values may be overridden.
+Load your CSS after `@mr-kryger/vue-html-editor/style.css`, or your values may be overridden.
 
 ## Loading on demand
 
@@ -315,8 +309,8 @@ If only some pages need the editor, load it there instead of registering the plu
 import { defineAsyncComponent } from 'vue'
 
 const HtmlEditor = defineAsyncComponent(async () => {
-  await import('vue-html-editor/style.css')
-  return (await import('vue-html-editor')).HtmlEditor
+  await import('@mr-kryger/vue-html-editor/style.css')
+  return (await import('@mr-kryger/vue-html-editor')).HtmlEditor
 })
 ```
 
@@ -330,13 +324,17 @@ npm run dev        # demo page
 npm test           # unit tests
 npm run typecheck
 npm run build      # builds dist/
-npm pack           # builds and creates the archive for a release
+npm pack           # builds and creates a local archive
 ```
 
-To release a new version, update `version` in `package.json`, run `npm pack`, and attach the archive to a GitHub release tagged `v<version>`.
+To release a new version, commit your changes, then run `npm version patch`, `npm publish` and `git push --follow-tags`.
 
 The editor has been tested in Chromium. Firefox and Safari have not been tested yet.
 
 ## Credits
 
 Icons are from [Lucide](https://lucide.dev), under the ISC license.
+
+## License
+
+[MIT](LICENSE)

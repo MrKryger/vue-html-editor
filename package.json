@@ -1,5 +1,5 @@
 {
-  "name": "vue-html-editor",
+  "name": "@mr-kryger/vue-html-editor",
   "version": "0.2.0",
   "description": "WYSIWYG HTML editor component for Vue 3 + TypeScript",
   "type": "module",
@@ -40,5 +40,24 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrKryger/vue-html-editor.git"
+  },
+  "homepage": "https://github.com/MrKryger/vue-html-editor#readme",
+  "bugs": "https://github.com/MrKryger/vue-html-editor/issues",
+  "keywords": [
+    "vue",
+    "vue3",
+    "editor",
+    "wysiwyg",
+    "rich-text-editor",
+    "html-editor",
+    "typescript"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

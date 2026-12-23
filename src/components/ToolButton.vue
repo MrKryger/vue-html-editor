@@ -7,7 +7,7 @@ defineEmits<{ press: [el: HTMLElement] }>()
 </script>
 
 <template>
-  <!-- mousedown.prevent: кнопка не должна забирать фокус и сбрасывать выделение -->
+  <!-- mousedown.prevent: the button must not take focus and reset the selection -->
   <button
     type="button"
     class="vhe-btn"

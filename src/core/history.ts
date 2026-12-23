@@ -5,7 +5,7 @@ export interface Snapshot {
   bookmark: Bookmark | null
 }
 
-/** Линейная история снимков HTML. */
+/** Linear history of HTML snapshots. */
 export class History {
   private stack: Snapshot[] = []
   private index = -1
@@ -21,7 +21,7 @@ export class History {
     return this.stack[this.index]
   }
 
-  /** Возвращает true, если содержимое изменилось и добавлен новый шаг. */
+  /** Returns true if the content changed and a new step was added. */
   push(s: Snapshot): boolean {
     if (this.current?.html === s.html) {
       this.current.bookmark = s.bookmark

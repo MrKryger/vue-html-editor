@@ -51,7 +51,7 @@ export const initialState = (): EditorState => ({
 
 export interface EditorOptions {
   sanitize: SanitizeOptions
-  /** Загружает файл и возвращает URL. Без неё картинка встраивается как data:URL. */
+  /** Uploads a file and returns its URL. Without it, the image is embedded as a data: URL. */
   uploadImage?: (file: File) => Promise<string>
   maxImageSize: number
   onChange(html: string): void
@@ -124,9 +124,9 @@ export class Editor {
     return this.root.isContentEditable || this.root.getAttribute('contenteditable') === 'true'
   }
 
-  // --- Содержимое ---------------------------------------------------------
+  // --- Content ------------------------------------------------------------
 
-  /** Загружает документ и начинает историю заново. */
+  /** Loads a document and restarts the history. */
   setHtml(html: string) {
     this.load(html)
     this.lastHtml = this.getHtml()
@@ -134,7 +134,7 @@ export class Editor {
     this.updateState()
   }
 
-  /** Заменяет содержимое как правку пользователя: с шагом истории и событием изменения. */
+  /** Replaces the content as a user edit: with a history step and a change event. */
   replaceHtml(html: string) {
     this.flushHistory()
     this.load(html)
@@ -150,7 +150,7 @@ export class Editor {
     this.normalize()
   }
 
-  /** Чистый HTML без служебной разметки. Пустой документ — пустая строка. */
+  /** Clean HTML without internal markup. An empty document is an empty string. */
   getHtml(): string {
     const box = this.root.cloneNode(true) as HTMLElement
     this.stripCellClass(box)
@@ -181,7 +181,7 @@ export class Editor {
     return (this.root.innerText ?? this.root.textContent ?? '').replace(/\u200b/g, '')
   }
 
-  /** Гарантирует, что в корне лежат только блоки, а после таблицы есть куда поставить курсор. */
+  /** Ensures that the root contains only blocks and that there is a place for the caret after a table. */
   private normalize() {
     const { root, doc } = this
     const needsWrap = Array.from(root.childNodes).some((n) => !isBlock(n))
@@ -207,7 +207,7 @@ export class Editor {
     root.querySelectorAll<HTMLElement>('td,th').forEach(fillEmpty)
   }
 
-  // --- История ------------------------------------------------------------
+  // --- History ------------------------------------------------------------
 
   private stripCellClass(box: ParentNode) {
     box.querySelectorAll(`.${CELL_CLASS}`).forEach((e) => {
@@ -240,7 +240,7 @@ export class Editor {
     this.history.push(this.snapshot())
   }
 
-  /** Фиксирует завершённую правку. */
+  /** Records a finished edit. */
   private commit() {
     clearTimeout(this.historyTimer)
     this.historyTimer = undefined
@@ -271,7 +271,7 @@ export class Editor {
     this.updateState()
   }
 
-  // --- Выделение ----------------------------------------------------------
+  // --- Selection ----------------------------------------------------------
 
   private liveRange(): Range | null {
     const sel = this.doc.getSelection()
@@ -295,7 +295,7 @@ export class Editor {
     r.selectNodeContents(n)
     if (atEnd && n.lastChild?.nodeName === 'BR') r.setStartBefore(n.lastChild)
     r.collapse(!atEnd || n.lastChild?.nodeName === 'BR')
-    // Граница внутри текста переживает замену строчного родителя
+    // A boundary inside the text survives replacement of the inline parent
     if (atEnd && isText(n.lastChild)) {
       r.setStart(n.lastChild, n.lastChild.length)
       r.collapse(true)
@@ -321,17 +321,17 @@ export class Editor {
     this.select(r)
   }
 
-  /** Берёт выделение прямо из документа, если фокус в редакторе. */
+  /** Reads the selection directly from the document if the editor has focus. */
   private syncRange(): boolean {
     const live = this.doc.activeElement === this.root ? this.liveRange() : null
     if (live) this.range = live.cloneRange()
     return !!live
   }
 
-  /** Возвращает фокус и последнее выделение (после работы с панелями). */
+  /** Restores focus and the last selection (after working with panels). */
   restoreSelection() {
-    // selectionchange приходит с задержкой, поэтому живое выделение важнее сохранённого.
-    // Переустанавливать его нельзя: сбросится формат, выбранный для следующего символа.
+    // selectionchange fires with a delay, so the live selection takes priority over the saved one.
+    // Do not set it again: that would reset the format chosen for the next character.
     if (this.syncRange()) return
     this.root.focus({ preventScroll: true })
     if (this.range && this.root.contains(this.range.startContainer) && this.root.contains(this.range.endContainer)) this.select(this.range)
@@ -357,13 +357,13 @@ export class Editor {
     return r
   }
 
-  /** Диапазоны, к которым применяется команда: выбранные ячейки или обычное выделение. */
+  /** Ranges a command applies to: the selected cells or the regular selection. */
   private targets(): Range[] {
     if (this.cells.length) return this.cells.map((c) => this.rangeOf(c))
     return this.range ? [this.range.cloneRange()] : []
   }
 
-  /** Обёртка любой правки: история до и после, восстановление выделения. */
+  /** Wrapper for every edit: history before and after, selection restored. */
   private mutate(fn: () => void) {
     if (!this.editable) return
     this.flushHistory()
@@ -377,7 +377,7 @@ export class Editor {
     this.commit()
   }
 
-  // --- Состояние панели ---------------------------------------------------
+  // --- Toolbar state ------------------------------------------------------
 
   updateState() {
     if (this.destroyed) return
@@ -394,7 +394,7 @@ export class Editor {
           try {
             s[c] = this.doc.queryCommandState(c)
           } catch {
-            /* команда не поддерживается браузером */
+            /* the command is not supported by the browser */
           }
         }
       } else for (const c of INLINE_CMDS) s[c] = this.state[c]
@@ -451,7 +451,7 @@ export class Editor {
     return ''
   }
 
-  // --- Форматирование текста ----------------------------------------------
+  // --- Text formatting ----------------------------------------------------
 
   toggleInline(cmd: InlineCommand) {
     this.mutate(() => {
@@ -537,9 +537,9 @@ export class Editor {
     this.insertNodes('<hr>')
   }
 
-  // --- Вставка ------------------------------------------------------------
+  // --- Insertion ----------------------------------------------------------
 
-  /** Удаляет выделение без «мусорных» span, которые добавляет Chrome. */
+  /** Deletes the selection without the junk spans that Chrome adds. */
   private deleteSelection() {
     if (this.range?.collapsed !== false) return
     this.spansBefore = new Set(this.root.querySelectorAll('span'))
@@ -549,7 +549,7 @@ export class Editor {
     if (live) this.range = live.cloneRange()
   }
 
-  /** Удаление всего документа возвращает обычный абзац, а не пустой заголовок или список. */
+  /** Deleting the whole document leaves a plain paragraph instead of an empty heading or list. */
   private deleteAll(r: Range): boolean {
     if (r.collapsed) return false
     const before = this.doc.createRange()
@@ -607,7 +607,7 @@ export class Editor {
     return last
   }
 
-  /** Вставляет произвольный HTML в позицию курсора (с очисткой небезопасного содержимого). */
+  /** Inserts arbitrary HTML at the caret (unsafe content is removed). */
   insertHtml(html: string) {
     this.insertNodes(sanitizeHtml(html, this.opts.sanitize))
   }
@@ -616,13 +616,13 @@ export class Editor {
     this.insertNodes(textToHtml(text))
   }
 
-  // --- Ссылки -------------------------------------------------------------
+  // --- Links --------------------------------------------------------------
 
   selectedText(): string {
     return this.range && !this.range.collapsed ? this.range.toString().replace(/\u200b/g, '') : ''
   }
 
-  /** Создаёт или обновляет ссылку. false — недопустимый адрес. */
+  /** Creates or updates a link. false means the address is not allowed. */
   setLink({ href, text, newTab }: LinkData): boolean {
     const url = normalizeUrl(href)
     if (!url) return false
@@ -694,7 +694,7 @@ export class Editor {
     })
   }
 
-  // --- Картинки -----------------------------------------------------------
+  // --- Images -------------------------------------------------------------
 
   private selectNode(node: Node) {
     const r = this.doc.createRange()
@@ -753,11 +753,11 @@ export class Editor {
     }
   }
 
-  /** Загружает файлы и вставляет их туда, где курсор стоял в момент вызова. */
+  /** Uploads files and inserts them where the caret was at the time of the call. */
   async insertImageFiles(files: Iterable<File>) {
     if (!this.editable) return
     this.image = null
-    // Range «живой»: браузер сдвигает его вслед за правками, пока файл загружается
+    // The Range is live: the browser moves it along with edits while the file is uploading
     let at = this.range?.cloneRange() ?? null
     for (const file of files) {
       if (!this.checkImage(file)) continue
@@ -827,7 +827,7 @@ export class Editor {
     })
   }
 
-  // --- Таблицы ------------------------------------------------------------
+  // --- Tables -------------------------------------------------------------
 
   private clearCells() {
     this.cells.forEach((c) => {
@@ -930,7 +930,7 @@ export class Editor {
   setCellStyle(prop: 'background-color' | 'vertical-align', value: string) {
     this.tableOp(() => this.activeCells().forEach((c) => setStyle(c, prop, value)))
   }
-  /** Переключает CSS-класс оформления таблицы (например, vhe-striped). */
+  /** Toggles a CSS class on the table (for example, vhe-striped). */
   toggleTableClass(name: string) {
     this.tableOp((t) => {
       t.classList.toggle(name)
@@ -982,13 +982,13 @@ export class Editor {
     const rect = T.rectBetween(grid, anchor, cell)
     if (!rect) return
     this.setCells(T.infosInRect(grid, rect).map((i) => i.cell))
-    // Обычное выделение прячем: курсор остаётся в исходной ячейке
+    // Hide the regular selection: the caret stays in the starting cell
     this.root.focus({ preventScroll: true })
     this.caretIn(anchor)
     if (!this.dragging) this.updateState()
   }
 
-  /** Граница колонки под указателем: [таблица, номер границы]. */
+  /** Column border under the pointer: [table, border index]. */
   private columnEdge(e: MouseEvent): [HTMLTableElement, number] | null {
     const cell = closestIn<T.Cell>(e.target as Node, 'td,th', this.root)
     const table = cell?.closest('table')
@@ -1047,7 +1047,7 @@ export class Editor {
     return true
   }
 
-  // --- События ------------------------------------------------------------
+  // --- Events -------------------------------------------------------------
 
   private onClick(e: MouseEvent) {
     const target = e.target as HTMLElement
@@ -1082,7 +1082,7 @@ export class Editor {
     this.dropNewSpans()
     this.normalize()
     this.emitChange()
-    // Быстрый набор объединяется в один шаг истории
+    // Fast typing is combined into one history step
     clearTimeout(this.historyTimer)
     this.historyTimer = setTimeout(() => {
       this.flushHistory()
@@ -1099,7 +1099,7 @@ export class Editor {
     const done = () => e.preventDefault()
 
     if (mod && !e.altKey) {
-      // e.code не зависит от раскладки: сочетания работают и на русской клавиатуре
+      // e.code does not depend on the layout, so shortcuts also work on a Russian keyboard
       const key = e.code.replace(/^Key/, '')
       const cmd = ({ B: 'bold', I: 'italic', U: 'underline' } as Record<string, InlineCommand>)[key]
       if (cmd && !e.shiftKey) return done(), this.toggleInline(cmd)
@@ -1108,7 +1108,7 @@ export class Editor {
       if (key === 'Y' && !e.shiftKey) return done(), this.redo()
       if (key === 'K' && !e.shiftKey) return done(), this.updateState(), this.opts.onLinkShortcut()
       if (key === 'A' && !e.shiftKey) {
-        // Первое нажатие внутри ячейки выделяет только её содержимое
+        // The first press inside a cell selects only its contents
         const cell = this.activeCell()
         this.clearCells()
         const r = this.liveRange()
@@ -1140,7 +1140,7 @@ export class Editor {
     }
 
     if (e.key === 'ArrowUp' && cell && !e.shiftKey) {
-      // Таблица в самом начале документа: даём возможность написать текст над ней
+      // Table at the very start of the document: let the user write text above it
       const table = cell.closest('table')!
       if (table.parentElement === this.root && !table.previousElementSibling && (cell.parentElement as HTMLTableRowElement).rowIndex === 0) {
         const top = r.getClientRects()[0]?.top ?? 0
@@ -1164,7 +1164,7 @@ export class Editor {
           const rest = this.doc.createRange()
           rest.setStart(r.startContainer, r.startOffset)
           rest.setEndAfter(block.lastChild ?? block)
-          // В конце <pre> нужен второй перенос, иначе новая строка не видна
+          // At the end of <pre>, a second line break is needed, otherwise the new line is not visible
           const atEnd = !rest.toString() && !block.textContent?.endsWith('\n')
           const t = this.doc.createTextNode(atEnd ? '\n\n' : '\n')
           const at = this.range!.cloneRange()
@@ -1244,7 +1244,7 @@ export class Editor {
     })
   }
 
-  // --- Буфер обмена -------------------------------------------------------
+  // --- Clipboard ----------------------------------------------------------
 
   private selectionHtml(): string {
     const box = this.doc.createElement('div')
@@ -1254,7 +1254,7 @@ export class Editor {
       if (rect) box.appendChild(T.extractTable(table, rect))
     } else if (this.range) {
       let node: Node = this.range.cloneContents()
-      // cloneContents не захватывает строчных предков (strong, a, span)
+      // cloneContents does not include inline ancestors (strong, a, span)
       let el = elementOf(this.range.commonAncestorContainer)
       while (el && el !== this.root && !isBlock(el)) {
         const wrap = el.cloneNode(false)
@@ -1262,7 +1262,7 @@ export class Editor {
         node = wrap
         el = el.parentElement
       }
-      // Часть одного списка копируем вместе со списком
+      // Copy part of a list together with the list itself
       if (el && /^(UL|OL|TBODY|TR|TABLE)$/.test(el.tagName) && el !== this.root) {
         for (; el && el !== this.root && /^(UL|OL|TR|TBODY|THEAD|TABLE)$/.test(el.tagName); el = el.parentElement) {
           const wrap = el.cloneNode(false)
@@ -1306,8 +1306,8 @@ export class Editor {
     const html = data.getData('text/html')
     const text = data.getData('text/plain')
     const files = Array.from(data.files).filter((f) => f.type.startsWith('image/'))
-    // Скриншот или «Копировать изображение»: берём файл, а не ссылку на чужой сервер.
-    // Word и Excel кладут рядом с текстом его снимок — тогда нужен именно HTML.
+    // Screenshot or "Copy image": take the file rather than a link to someone else's server.
+    // Word and Excel add a snapshot next to the text; in that case the HTML is what we need.
     if (files.length && !text.trim()) {
       void this.insertImageFiles(files)
       return
@@ -1380,7 +1380,7 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-/** Простой текст в HTML: пустая строка делит абзацы, одиночный перенос — <br>. */
+/** Plain text to HTML: an empty line separates paragraphs, a single line break becomes <br>. */
 export function textToHtml(text: string): string {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const parts = esc(text.replace(/\r\n?/g, '\n').replace(/\n+$/, '')).split(/\n{2,}/)

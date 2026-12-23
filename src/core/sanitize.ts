@@ -2,13 +2,13 @@ import DOMPurify from 'dompurify'
 import { isEl, moveChildren, setStyle, unwrap } from './dom'
 
 export interface SanitizeOptions {
-  /** Дополнительно разрешённые теги, например ['iframe']. */
+  /** Extra allowed tags, for example ['iframe']. */
   allowedTags?: string[]
-  /** Дополнительно разрешённые атрибуты, например ['allowfullscreen']. */
+  /** Extra allowed attributes, for example ['allowfullscreen']. */
   allowedAttrs?: string[]
 }
 
-/** Удаляет скрипты, обработчики событий, javascript:-ссылки и прочее небезопасное содержимое. */
+/** Removes scripts, event handlers, javascript: links and other unsafe content. */
 export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
   return DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true, svg: true },
@@ -19,11 +19,11 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
   })
 }
 
-/** Приводит ввод пользователя к URL. null означает, что адрес недопустим. */
+/** Converts user input to a URL. null means the address is not allowed. */
 export function normalizeUrl(input: string): string | null {
   const url = input.trim()
   if (!url) return null
-  // Браузер игнорирует управляющие символы внутри схемы, поэтому проверяем без них.
+  // Browsers ignore control characters inside the scheme, so check without them.
   // eslint-disable-next-line no-control-regex
   const compact = url.replace(/[\u0000-\u0020]/g, '')
   if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(url)) return `mailto:${url}`
@@ -78,16 +78,16 @@ function convertWordLists(root: HTMLElement) {
   }
 }
 
-/** Чистит HTML из буфера обмена: Word, Google Docs, Excel, веб-страницы. */
+/** Cleans HTML from the clipboard: Word, Google Docs, Excel, web pages. */
 export function cleanPastedHtml(html: string, opts: SanitizeOptions = {}): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const body = doc.body
-  // Собственное копирование: форматирование уже чистое, сохраняем как есть.
+  // Our own copy: the formatting is already clean, keep it as is.
   const own = body.querySelector('[data-vhe-copy]')
   if (own) return sanitizeHtml(own.innerHTML, opts)
 
   convertWordLists(body)
-  // Google Docs оборачивает всё в <b style="font-weight:normal">
+  // Google Docs wraps everything in <b style="font-weight:normal">
   body.querySelectorAll('b[id^="docs-internal-guid"]').forEach(unwrap)
 
   const safe = new DOMParser().parseFromString(sanitizeHtml(body.innerHTML, opts), 'text/html').body
@@ -121,12 +121,12 @@ export function cleanPastedHtml(html: string, opts: SanitizeOptions = {}): strin
     if (isCell && s['vertical-align'] && !/^(inherit|baseline)$/.test(s['vertical-align'])) setStyle(el, 'vertical-align', s['vertical-align'])
     if (el.tagName === 'IMG') {
       if (s['width']) setStyle(el, 'width', s['width'])
-      // Локальные пути Word (file:///...) всё равно не откроются
+      // Local Word paths (file:///...) will not open anyway
       if (/^file:/i.test(el.getAttribute('src') ?? '')) el.remove()
     }
     if (inline && !el.attributes.length) unwrap(el)
   }
-  // Пустые <o:p></o:p> и похожие остатки DOMPurify уже развернул; убираем пустые строчные элементы.
+  // DOMPurify has already unwrapped empty <o:p></o:p> and similar leftovers; remove empty inline elements.
   safe.querySelectorAll('strong,em,u,s,b,i,a').forEach((el) => {
     if (isEl(el) && !el.textContent && !el.querySelector('img')) el.remove()
   })

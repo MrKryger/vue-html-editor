@@ -5,12 +5,12 @@ export type BuiltinButton =
   | 'color' | 'background' | 'clear' | 'align' | 'ul' | 'ol' | 'indent' | 'outdent' | 'quote' | 'link' | 'image' | 'table'
   | 'hr' | 'insertHtml' | 'code' | 'fullscreen'
 
-/** Имя встроенной кнопки или ключ из customButtons. */
+/** Name of a built-in button or a key from customButtons. */
 export type ToolbarItem = BuiltinButton | (string & {})
 
 export interface CustomButton {
   title: string
-  /** SVG-разметка иконки. Если не задана, показывается title. Передавайте только доверенную строку. */
+  /** SVG markup of the icon. Without it, the title is shown. Pass trusted strings only. */
   icon?: string
   action(editor: Editor): void
 }

@@ -17,7 +17,7 @@ function apply() {
 </script>
 
 <template>
-  <!-- div, а не form: редактор часто стоит внутри формы, а вложенные формы запрещены -->
+  <!-- A div rather than a form: the editor is often placed inside a form, and nested forms are not allowed -->
   <div class="vhe-form" @keydown.enter.prevent.stop="apply">
     <label class="vhe-field">
       <span>{{ t.url }}</span>

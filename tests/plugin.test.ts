@@ -19,19 +19,19 @@ function mount(options: PluginOptions | null, props: HtmlEditorProps = {}) {
 }
 const items = (el: Element) => Array.from(el.querySelectorAll('[data-item]')).map((b) => b.getAttribute('data-item'))
 
-describe('плагин', () => {
-  it('работает без плагина со встроенными настройками', () => {
+describe('plugin', () => {
+  it('works without the plugin using built-in options', () => {
     const { el } = mount(null)
     expect(items(el)).toContain('table')
     expect(el.querySelector('.vhe-footer')).not.toBeNull()
   })
-  it('применяет общие настройки', () => {
+  it('applies shared options', () => {
     const { el } = mount({ toolbar: [['bold', 'sign']], counter: false, placeholder: 'Текст', customButtons: { sign: { title: 'S', action() {} } } })
     expect(items(el)).toEqual(['bold', 'sign'])
     expect(el.querySelector('.vhe-footer')).toBeNull()
     expect(el.querySelector('.vhe-content')!.getAttribute('data-placeholder')).toBe('Текст')
   })
-  it('свойство редактора важнее и остаётся реактивным', async () => {
+  it('an editor prop takes priority and stays reactive', async () => {
     const props = reactive<HtmlEditorProps>({ counter: true, toolbar: [['italic']] })
     const { el } = mount({ counter: false, toolbar: [['bold']] }, props)
     expect(items(el)).toEqual(['italic'])
@@ -40,7 +40,7 @@ describe('плагин', () => {
     await nextTick()
     expect(items(el)).toEqual(['bold'])
   })
-  it('регистрирует компонент под своим именем', () => {
+  it('registers the component under a custom name', () => {
     const app = createApp({})
     app.use(HtmlEditorPlugin, { componentName: 'RichText' })
     expect(app.component('RichText')).toBe(HtmlEditor)

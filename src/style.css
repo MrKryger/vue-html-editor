@@ -1,4 +1,4 @@
-/* Стили документа. Этот же класс повесьте на блок, где выводите сохранённый HTML. */
+/* Document styles. Put the same class on the element that shows the saved HTML. */
 .vhe-view { line-height: 1.55; overflow-wrap: break-word; }
 .vhe-view::after { content: ''; display: block; clear: both; }
 .vhe-view p, .vhe-view ul, .vhe-view ol, .vhe-view pre, .vhe-view blockquote, .vhe-view table { margin: 0 0 0.75em; }
@@ -25,7 +25,7 @@
 .vhe-view table.vhe-dashed td, .vhe-view table.vhe-dashed th { border-style: dashed; }
 .vhe-view table.vhe-borderless td, .vhe-view table.vhe-borderless th { border-color: transparent; }
 
-/* Интерфейс редактора */
+/* Editor interface */
 .vhe {
   --vhe-accent: #1a5fb4;
   --vhe-accent-soft: #e3edf9;
@@ -58,7 +58,7 @@
   background: var(--vhe-surface); border-bottom: 1px solid var(--vhe-border);
   border-radius: var(--vhe-radius) var(--vhe-radius) 0 0;
 }
-/* Разделитель первой группы в каждой строке уходит за край панели */
+/* The divider of the first group in each row is pushed past the toolbar edge */
 .vhe-group { display: flex; flex-wrap: wrap; margin-left: -1px; padding: 0 4px; border-left: 1px solid var(--vhe-border); }
 .vhe button { font: inherit; color: inherit; cursor: pointer; }
 .vhe-btn {

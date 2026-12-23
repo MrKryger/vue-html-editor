@@ -1,6 +1,6 @@
 {
   "name": "@mr-kryger/vue-html-editor",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "WYSIWYG HTML editor component for Vue 3 + TypeScript",
   "type": "module",
   "files": [

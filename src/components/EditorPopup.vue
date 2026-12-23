@@ -3,17 +3,17 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
   anchor: Element
-  /** Корень редактора: координаты считаются относительно него. */
+  /** Editor root: coordinates are relative to it. */
   root: HTMLElement
-  /** Область документа: контекстные панели не выходят за её пределы. */
+  /** Document area: context panels stay within it. */
   bounds?: HTMLElement | null
   placement?: 'below' | 'above'
-  /** Меняется, когда нужно пересчитать положение. */
+  /** Changes when the position has to be recalculated. */
   tick?: number
 }>()
 
 const el = ref<HTMLElement>()
-// До первого расчёта — opacity, а не visibility: скрытому полю нельзя дать фокус
+// Until the first calculation, use opacity rather than visibility: a hidden field cannot receive focus
 const pos = ref<Record<string, string>>({ left: '0px', top: '0px', opacity: '0' })
 const GAP = 6
 
@@ -42,7 +42,7 @@ function place() {
     else top = Math.max(minTop + GAP, maxBottom - h - GAP)
   } else top = below + h > maxBottom && above >= 0 ? above : below
 
-  // По горизонтали — внутри редактора, а если он узкий, то внутри окна
+  // Horizontally, stay inside the editor or, if it is narrow, inside the window
   const maxLeft = Math.min(vw, Math.max(root.right, root.left + w)) - w
   const left = Math.max(Math.max(0, root.left), Math.min(a.left, maxLeft))
   pos.value = {

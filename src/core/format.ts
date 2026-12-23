@@ -3,7 +3,7 @@ import {
   type Tagged, unwrap,
 } from './dom'
 
-/** Текстовые узлы, <br> и картинки, попавшие в диапазон. */
+/** Text nodes, <br> and images within the range. */
 export function leavesInRange(range: Range, root: HTMLElement): Node[] {
   const doc = root.ownerDocument
   const start = range.commonAncestorContainer
@@ -20,7 +20,7 @@ export function leavesInRange(range: Range, root: HTMLElement): Node[] {
   return out
 }
 
-/** Блоки, затронутые диапазоном, в порядке документа. */
+/** Blocks touched by the range, in document order. */
 export function selectedBlocks(range: Range, root: HTMLElement): HTMLElement[] {
   if (range.collapsed) return [closestBlock(range.startContainer, root)].filter((b) => b !== root)
   const blocks = new Set<HTMLElement>()
@@ -32,7 +32,7 @@ export function selectedBlocks(range: Range, root: HTMLElement): HTMLElement[] {
   return Array.from(blocks)
 }
 
-/** Выносит node из ancestor в отдельную копию, чтобы стиль предка можно было изменить только для node. */
+/** Moves node out of ancestor into a separate copy, so that the ancestor style can be changed for node only. */
 function isolate(ancestor: HTMLElement, node: Node) {
   const doc = ancestor.ownerDocument
   const before = doc.createRange()
@@ -49,7 +49,7 @@ function isolate(ancestor: HTMLElement, node: Node) {
 
 const LEGACY_ATTR: Record<string, string> = { color: 'color', 'font-size': 'size', 'font-family': 'face' }
 
-/** Применяет строчный CSS-стиль к диапазону. Пустое значение снимает стиль. Возвращает новый диапазон. */
+/** Applies an inline CSS style to the range. An empty value removes the style. Returns the new range. */
 export function applyInlineStyle(range: Range, root: HTMLElement, prop: string, value: string): Range {
   const doc = root.ownerDocument
   if (range.collapsed) {
@@ -70,7 +70,7 @@ export function applyInlineStyle(range: Range, root: HTMLElement, prop: string, 
     return r
   }
 
-  // Режем крайние текстовые узлы по границам выделения
+  // Split the outer text nodes at the selection boundaries
   let { startContainer: sc, startOffset: so } = range
   const { endContainer: ec, endOffset: eo } = range
   if (isText(ec) && eo > 0 && eo < ec.length) ec.splitText(eo)
@@ -91,7 +91,7 @@ export function applyInlineStyle(range: Range, root: HTMLElement, prop: string, 
     (n): n is Text => isText(n) && !!n.data && !/^(TABLE|TBODY|THEAD|TFOOT|TR|UL|OL|COLGROUP)$/.test(n.parentElement!.tagName),
   )
   for (const n of nodes) {
-    // Снимаем это же свойство со строчных предков
+    // Remove the same property from inline ancestors
     for (let el = n.parentElement; el && el !== root && !isBlock(el); ) {
       const parent: HTMLElement | null = el.parentElement
       const attr = el.tagName === 'FONT' ? LEGACY_ATTR[prop] : undefined
@@ -121,7 +121,7 @@ export function applyInlineStyle(range: Range, root: HTMLElement, prop: string, 
   return r
 }
 
-/** Меняет тег блока; контейнеры диапазона, указывавшие на старый элемент, переносятся на новый. */
+/** Changes the block tag; range containers that pointed to the old element are moved to the new one. */
 export function renameBlock(el: HTMLElement, tag: string, range?: Range): HTMLElement {
   if (el.tagName === tag.toUpperCase()) return el
   const next = el.ownerDocument.createElement(tag)
@@ -138,7 +138,7 @@ export function renameBlock(el: HTMLElement, tag: string, range?: Range): HTMLEl
   return next
 }
 
-/** Выполняет перестройку DOM, сохраняя границы диапазона: узлы переносятся, а не пересоздаются. */
+/** Restructures the DOM while keeping the range boundaries: nodes are moved, not recreated. */
 export function keepRange(range: Range, fn: () => void) {
   const { startContainer: sc, startOffset: so, endContainer: ec, endOffset: eo } = range
   fn()
@@ -154,7 +154,7 @@ export function setBlockTag(range: Range, root: HTMLElement, tag: string) {
     if (TEXT_BLOCKS.has(b.tagName)) {
       renameBlock(b, tag, range)
     } else if (!hasBlockChild(b)) {
-      // Голый текст внутри li / td / blockquote / div
+      // Bare text inside li / td / blockquote / div
       if (tag === 'p') continue
       keepRange(range, () => {
         const el = doc.createElement(tag)
@@ -181,7 +181,7 @@ export function toggleQuote(range: Range, root: HTMLElement) {
   }
   let blocks = selectedBlocks(range, root)
   if (!blocks.length) return
-  // Поднимаемся до общего родителя, не выходя из ячейки
+  // Go up to the common parent without leaving the cell
   const limit = closestIn(range.commonAncestorContainer, 'td,th', root) ?? root
   if (blocks.includes(limit)) {
     keepRange(range, () => {
@@ -208,7 +208,7 @@ export function toggleQuote(range: Range, root: HTMLElement) {
 
 const isList = (n: Node | null | undefined): n is Tagged<'list'> => isEl(n) && /^(UL|OL)$/.test(n.tagName)
 
-/** Поднимает пункт на уровень выше; с верхнего уровня превращает в абзац. */
+/** Moves an item one level up; at the top level, turns it into a paragraph. */
 export function outdentItem(li: HTMLElement) {
   const list = li.parentElement!
   if (!isList(list)) return
@@ -287,7 +287,7 @@ export function toggleList(range: Range, root: HTMLElement, tag: 'ul' | 'ol') {
     return
   }
 
-  // Контейнер диапазона может быть самим заменяемым блоком (пустой абзац)
+  // The range container may be the block being replaced (an empty paragraph)
   const swapped = new Map<Node, Node>()
   const { startContainer: sc, startOffset: so, endContainer: ec, endOffset: eo } = range
   let list: HTMLElement | null = null
@@ -318,7 +318,7 @@ export function toggleList(range: Range, root: HTMLElement, tag: 'ul' | 'ol') {
     fillEmpty(li)
     swapped.set(b, li)
   }
-  // Сливаем со списком, который шёл следом
+  // Merge with the list that came next
   const next = list?.nextElementSibling as HTMLElement | null | undefined
   if (list && next?.tagName === TAG) {
     moveChildren(next, list)
@@ -339,7 +339,7 @@ export function indentBlocks(range: Range, root: HTMLElement, dir: 1 | -1) {
   const items = itemsOf(blocks, root)
   keepRange(range, () => {
     if (items.length) {
-      // Вложенные пункты двигаются вместе с выбранным родителем
+      // Nested items move together with the selected parent
       const top = items.filter((li) => !items.some((o) => o !== li && o.contains(li)))
       if (dir > 0) top.forEach(indentItem)
       else top.reverse().forEach((li) => li.parentElement?.parentElement?.closest('li') && outdentItem(li))
@@ -352,7 +352,7 @@ export function indentBlocks(range: Range, root: HTMLElement, dir: 1 | -1) {
   })
 }
 
-/** Делит содержимое контейнера в позиции диапазона; возвращает узел, перед которым нужно вставлять. */
+/** Splits the container at the range position; returns the node to insert before. */
 function splitForBlocks(range: Range, root: HTMLElement): { container: HTMLElement; ref: Node | null; head: Node | null } {
   const doc = root.ownerDocument
   let container = closestBlock(range.startContainer, root)
@@ -377,12 +377,12 @@ function splitForBlocks(range: Range, root: HTMLElement): { container: HTMLEleme
   return { container, ref, head: node }
 }
 
-/** Вставляет фрагмент в (схлопнутый) диапазон. Возвращает последний вставленный узел. */
+/** Inserts a fragment at a collapsed range. Returns the last inserted node. */
 export function insertFragment(range: Range, root: HTMLElement, frag: DocumentFragment): Node | null {
   const doc = root.ownerDocument
   const only = frag.children.length === 1 && Array.from(frag.childNodes).every((n) => isEl(n) || !n.textContent?.trim())
   if (only && frag.firstElementChild!.tagName === 'P') {
-    // Одиночный абзац вставляется в текущую строку как текст
+    // A single paragraph is inserted into the current line as text
     frag.replaceChildren(...Array.from(frag.firstElementChild!.childNodes))
   }
   const hasBlocks = hasBlockChild(frag)
@@ -397,7 +397,7 @@ export function insertFragment(range: Range, root: HTMLElement, frag: DocumentFr
     return last
   }
 
-  // Список внутри пункта списка — добавляем как соседние пункты
+  // A list inside a list item is added as sibling items
   const li = closestIn(range.startContainer, 'li', root)
   if (li && only && isList(frag.firstElementChild)) {
     const items = Array.from(frag.firstElementChild!.children)
@@ -421,7 +421,7 @@ export function insertFragment(range: Range, root: HTMLElement, frag: DocumentFr
   }
   container.insertBefore(frag, ref)
   if (head && isEmptyNode(head)) (head as ChildNode).remove()
-  // В ячейке мог остаться одиночный <br>
+  // A lone <br> may be left in the cell
   if (container !== root) {
     const first = container.firstChild
     if (first?.nodeName === 'BR' && container.childNodes.length > 1 && first !== last) first.remove()

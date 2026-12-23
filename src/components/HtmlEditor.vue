@@ -15,8 +15,8 @@ import TablePicker from './TablePicker.vue'
 import ToolButton from './ToolButton.vue'
 import type { IconName } from './icons'
 
-// Значения по умолчанию намеренно undefined: так видно, что свойство не передали,
-// и можно взять его из настроек плагина, а затем — встроенное значение.
+// Defaults are deliberately undefined: this shows that a prop was not passed,
+// so the plugin option can be used, and then the built-in value.
 const own = withDefaults(defineProps<HtmlEditorProps>(), { modelValue: '', counter: undefined })
 const props = resolveProps(own, inject(optionsKey, {}))
 
@@ -43,7 +43,7 @@ const fullscreen = ref(false)
 const codeView = ref(false)
 const codeText = ref('')
 const error = ref('')
-/** Счётчик перерисовки: прокрутка, изменение размеров, правки документа. */
+/** Redraw counter: scrolling, resizing and document edits. */
 const tick = ref(0)
 const stats = ref({ chars: 0, words: 0 })
 let lastEmitted = props.modelValue
@@ -59,7 +59,7 @@ const contentStyle = computed(() =>
   fullscreen.value ? {} : { height: css(props.height), minHeight: css(props.minHeight), maxHeight: css(props.maxHeight) },
 )
 
-// --- Жизненный цикл ----------------------------------------------------------
+// --- Lifecycle ---------------------------------------------------------------
 
 function send(html: string) {
   if (html === lastEmitted) return
@@ -73,7 +73,7 @@ onMounted(() => {
   try {
     document.execCommand('defaultParagraphSeparator', false, 'p')
   } catch {
-    /* не поддерживается — браузер возьмёт значение по умолчанию */
+    /* not supported: the browser uses its default */
   }
   const ed = new Editor(el, {
     get sanitize() {
@@ -144,7 +144,7 @@ function onFocusin() {
 }
 function onFocusout(e: FocusEvent) {
   if (rootEl.value?.contains(e.relatedTarget as Node | null)) return
-  // Панель с полем закрылась: фокус вернётся в документ в этом же такте
+  // A panel with a field has closed: focus returns to the document in the same tick
   setTimeout(() => {
     if (!focused.value || rootEl.value?.contains(document.activeElement)) return
     focused.value = false
@@ -166,7 +166,7 @@ function showImageError(code: ImageErrorCode, err?: unknown) {
   error.value = text.replace('{max}', String(Math.round((props.maxImageSize / 1024 / 1024) * 10) / 10))
 }
 
-// --- Всплывающие панели ------------------------------------------------------
+// --- Popups ------------------------------------------------------------------
 
 function openPopup(name: PopupName, anchor: Element, context: boolean) {
   if (popup.value?.name === name && popup.value.anchor === anchor) return closePopup()
@@ -177,13 +177,13 @@ function closePopup() {
   popup.value = null
   editor.value?.focus()
 }
-/** Выполняет действие и закрывает панель. */
+/** Runs an action and closes the panel. */
 function run(fn: (ed: Editor) => void) {
   popup.value = null
   const ed = editor.value
   if (!ed) return
   fn(ed)
-  // Поле закрывшейся панели исчезнет вместе с фокусом — возвращаем его в документ
+  // The field of a closing panel disappears together with the focus, so return focus to the document
   if (!codeView.value && !contentEl.value?.contains(document.activeElement)) ed.focus()
 }
 
@@ -225,7 +225,7 @@ function submitWidth(v: string) {
   return true
 }
 
-// --- Режим кода и полноэкранный режим ----------------------------------------
+// --- Source mode and fullscreen ----------------------------------------------
 
 function cleanCode(html: string) {
   const box = document.createElement('template')
@@ -244,7 +244,7 @@ function toggleCode() {
   codeView.value = false
   if (codeText.value !== codeInitial) {
     ed.replaceHtml(codeText.value)
-    // Очищенный код мог отличаться от того, что уже отправлено наружу
+    // The sanitized code may differ from what has already been emitted
     send(ed.getHtml())
   }
   void nextTick(() => ed.focus())
@@ -258,7 +258,7 @@ function toggleFullscreen() {
   void nextTick(() => tick.value++)
 }
 
-// --- Панель инструментов -----------------------------------------------------
+// --- Toolbar -----------------------------------------------------------------
 
 interface Button {
   icon?: IconName
@@ -353,7 +353,7 @@ const tableClasses = [
   { name: 'vhe-borderless', key: 'borderless' },
 ] as const
 
-// --- Контекстные панели и рамка картинки -------------------------------------
+// --- Context panels and image frame ------------------------------------------
 
 const context = computed<{ kind: 'image' | 'link' | 'table'; el: Element } | null>(() => {
   const s = state.value
@@ -406,7 +406,7 @@ function startResize(e: PointerEvent, dir: 1 | -1) {
 const openLink = () => state.value.link && window.open(state.value.link.href, '_blank', 'noopener')
 
 defineExpose({
-  /** Экземпляр ядра со всеми командами. */
+  /** Core instance with all commands. */
   editor,
   focus: () => editor.value?.focus(),
   getHtml: () => editor.value?.getHtml() ?? '',
@@ -445,7 +445,7 @@ defineExpose({
           @press="press(b, $event)"
         >
           <span v-if="b.label" class="vhe-btn-label" :class="`is-${b.item}`">{{ b.label }}</span>
-          <!-- eslint-disable-next-line vue/no-v-html -- иконку задаёт разработчик -->
+          <!-- eslint-disable-next-line vue/no-v-html -- the icon is provided by the developer -->
           <span v-else-if="b.custom?.icon" class="vhe-custom-icon" v-html="b.custom.icon" />
           <span v-else-if="b.custom" class="vhe-btn-label">{{ b.custom.title }}</span>
         </ToolButton>
@@ -497,7 +497,7 @@ defineExpose({
       <span>{{ t.chars }}: {{ stats.chars }}</span>
     </div>
 
-    <!-- Контекстная панель выбранного объекта -->
+    <!-- Context panel of the selected object -->
     <EditorPopup
       v-if="context && rootEl"
       :key="context.kind"
@@ -543,7 +543,7 @@ defineExpose({
       </template>
     </EditorPopup>
 
-    <!-- Меню и формы -->
+    <!-- Menus and forms -->
     <EditorPopup v-if="popup && rootEl" :key="popup.name" :anchor="popup.anchor" :root="rootEl" class="vhe-menu" :class="`is-${popup.name}`">
       <template v-if="popup.name === 'paragraph'">
         <button v-for="b in blocks" :key="b" type="button" class="vhe-item" :class="[`is-${b}`, { 'is-active': state.block === b }]" @mousedown.prevent @click="run((e) => e.setBlock(b))">{{ t[b] }}</button>

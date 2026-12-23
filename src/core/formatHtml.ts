@@ -4,7 +4,7 @@ const VOID = new Set(['BR', 'HR', 'IMG', 'COL', 'INPUT', 'SOURCE', 'WBR', 'EMBED
 
 const openTag = (el: HTMLElement) => (el.cloneNode(false) as HTMLElement).outerHTML.replace(/<\/[^>]+>$/, '')
 
-/** Расставляет переносы и отступы вокруг блочных тегов, не меняя смысл разметки. */
+/** Adds line breaks and indentation around block tags without changing what the markup means. */
 export function formatHtml(html: string): string {
   const body = new DOMParser().parseFromString(html, 'text/html').body
   const lines: string[] = []

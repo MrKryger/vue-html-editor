@@ -2,20 +2,20 @@ import type { InjectionKey } from 'vue'
 import type { Messages } from './locale'
 import { defaultColors, defaultFonts, defaultFontSizes, defaultToolbar, type CustomButton, type FontOption, type ToolbarItem } from './types'
 
-/** Настройки, которые можно задать и для всего приложения, и для отдельного редактора. */
+/** Options that can be set for the whole app or for a single editor. */
 export interface HtmlEditorOptions {
-  /** Группы кнопок панели. */
+  /** Groups of toolbar buttons. */
   toolbar?: ToolbarItem[][]
-  /** Кнопки из настроек плагина и из свойства редактора объединяются. */
+  /** Buttons from the plugin options and from the editor prop are combined. */
   customButtons?: Record<string, CustomButton>
   locale?: 'ru' | 'en' | Partial<Messages>
   placeholder?: string
   height?: number | string
   minHeight?: number | string
   maxHeight?: number | string
-  /** Загружает файл на сервер и возвращает URL. Без неё картинки встраиваются как data:URL. */
+  /** Uploads a file to the server and returns its URL. Without it, images are embedded as data: URLs. */
   uploadImage?: (file: File) => Promise<string>
-  /** Максимальный размер картинки в байтах. */
+  /** Maximum image size in bytes. */
   maxImageSize?: number
   allowedTags?: string[]
   allowedAttrs?: string[]
@@ -31,7 +31,7 @@ export interface HtmlEditorProps extends HtmlEditorOptions {
 }
 
 export interface PluginOptions extends HtmlEditorOptions {
-  /** Имя глобального компонента. По умолчанию HtmlEditor. */
+  /** Name of the global component. Defaults to HtmlEditor. */
   componentName?: string
 }
 
@@ -54,7 +54,7 @@ const builtin = {
 type Builtin = typeof builtin
 export type ResolvedProps = Omit<HtmlEditorProps, keyof Builtin | 'customButtons'> & Builtin & { customButtons: Record<string, CustomButton> }
 
-/** Свойство редактора → настройка плагина → встроенное значение. Реактивность сохраняется: значения читаются при обращении. */
+/** Editor prop → plugin option → built-in value. Values are read on access, so reactivity is preserved. */
 export function resolveProps(own: Readonly<HtmlEditorProps>, shared: HtmlEditorOptions): ResolvedProps {
   return new Proxy({} as ResolvedProps, {
     get(_, key) {

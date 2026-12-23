@@ -3,24 +3,24 @@ export const BLOCK_TAGS = new Set([
   'TFOOT', 'TR', 'TD', 'TH', 'CAPTION', 'COLGROUP', 'COL', 'HR', 'FIGURE', 'FIGCAPTION', 'SECTION', 'ARTICLE', 'HEADER',
   'FOOTER', 'ASIDE', 'NAV', 'MAIN', 'DL', 'DT', 'DD', 'ADDRESS', 'DETAILS', 'SUMMARY',
 ])
-/** Блоки, внутри которых могут быть только строчные элементы. */
+/** Blocks that can contain only inline elements. */
 export const TEXT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'PRE'])
 
 export const isEl = (n: Node | null | undefined): n is HTMLElement => !!n && n.nodeType === 1
 export const isText = (n: Node | null | undefined): n is Text => !!n && n.nodeType === 3
-/** Метка типа: без неё отрицательная ветка проверки сужает HTMLElement до never. */
+/** Type tag: without it, the negative branch of the check narrows HTMLElement to never. */
 export type Tagged<K extends string> = HTMLElement & { readonly __kind: K }
 export const isBlock = (n: Node | null | undefined): n is Tagged<'block'> => isEl(n) && BLOCK_TAGS.has(n.tagName)
 
 export const elementOf = (n: Node | null): HTMLElement | null => (isEl(n) ? n : (n?.parentElement ?? null))
 
-/** closest(), который не выходит за пределы root (сам root не возвращается). */
+/** closest() that does not go beyond root (root itself is never returned). */
 export function closestIn<T extends HTMLElement = HTMLElement>(node: Node | null, selector: string, root: HTMLElement) {
   const found = elementOf(node)?.closest<T>(selector) ?? null
   return found && found !== root && root.contains(found) ? found : null
 }
 
-/** Ближайший блочный предок; root, если узел лежит прямо в корне. */
+/** Nearest block ancestor, or root if the node is a direct child of root. */
 export function closestBlock(node: Node, root: HTMLElement): HTMLElement {
   let n: Node | null = node
   while (n && n !== root) {
@@ -58,7 +58,7 @@ export function setStyle(el: HTMLElement, prop: string, value: string) {
   if (!el.getAttribute('style')) el.removeAttribute('style')
 }
 
-/** Оборачивает подряд идущие строчные узлы контейнера в <p>, чтобы в нём остались только блоки. */
+/** Wraps runs of adjacent inline nodes in <p> so that the container holds only blocks. */
 export function wrapInlineRuns(container: ParentNode & Node, doc: Document) {
   let p: HTMLElement | null = null
   for (const n of Array.from(container.childNodes)) {
@@ -78,7 +78,7 @@ export function wrapInlineRuns(container: ParentNode & Node, doc: Document) {
   }
 }
 
-/** Убирает пробельные узлы между блоками (отступы из форматированного HTML). */
+/** Removes whitespace nodes between blocks (indentation in formatted HTML). */
 export function stripBlockWhitespace(root: ParentNode) {
   const walk = (el: ParentNode & Node) => {
     if (isEl(el) && el.tagName === 'PRE') return

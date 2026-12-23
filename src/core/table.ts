@@ -24,12 +24,12 @@ function setSpan(cell: Cell, name: 'rowspan' | 'colspan', value: number) {
   else cell.removeAttribute(name)
 }
 
-/** Логическая сетка таблицы: каждая позиция указывает на ячейку, которая её занимает. */
+/** Logical table grid: each position points to the cell that occupies it. */
 export function buildGrid(table: HTMLTableElement): Grid {
   const rows = Array.from(table.rows)
   const grid: Grid = rows.map(() => [])
   rows.forEach((tr, r) => {
-    // rowspan не выходит за пределы thead/tbody/tfoot
+    // rowspan does not extend beyond thead/tbody/tfoot
     let limit = r
     while (limit + 1 < rows.length && rows[limit + 1].parentNode === tr.parentNode) limit++
     let c = 0
@@ -55,7 +55,7 @@ export function findCell(grid: Grid, cell: Cell): CellInfo | undefined {
   for (const row of grid) for (const info of row) if (info?.cell === cell) return info
 }
 
-/** Прямоугольник между двумя ячейками, расширенный так, чтобы не разрезать объединённые. */
+/** Rectangle between two cells, expanded so that merged cells are not cut. */
 export function rectBetween(grid: Grid, a: Cell, b: Cell): Rect | null {
   const ia = findCell(grid, a)
   const ib = findCell(grid, b)
@@ -90,7 +90,7 @@ export function infosInRect(grid: Grid, rect: Rect): CellInfo[] {
   return Array.from(out)
 }
 
-/** Прямоугольник, охватывающий набор ячеек. */
+/** Rectangle that covers a set of cells. */
 export function rectOf(grid: Grid, cells: Cell[]): Rect | null {
   const infos = cells.map((c) => findCell(grid, c)).filter((i): i is CellInfo => !!i)
   if (!infos.length) return null
@@ -108,14 +108,14 @@ function newCell(doc: Document, tag: string): Cell {
   return cell
 }
 
-/** Вставляет ячейку в строку r так, чтобы она оказалась в колонке col. */
+/** Inserts a cell into row r so that it ends up in column col. */
 function placeCell(table: HTMLTableElement, grid: Grid, r: number, col: number, cell: Cell) {
   const tr = table.rows[r]
   const before = grid[r].find((i) => i && i.row === r && i.col >= col && i.cell !== cell)
   tr.insertBefore(cell, before?.cell ?? null)
 }
 
-// --- Ширины колонок -------------------------------------------------------
+// --- Column widths --------------------------------------------------------
 
 function getCols(table: HTMLTableElement, count: number): HTMLElement[] | null {
   const groups = Array.from(table.children).filter((e) => e.tagName === 'COLGROUP')
@@ -128,7 +128,7 @@ function getCols(table: HTMLTableElement, count: number): HTMLElement[] | null {
   return cols
 }
 
-/** Сохраняет ширины колонок (доли) в <colgroup> в процентах. */
+/** Saves column widths (as proportions) to <colgroup> in percent. */
 export function setColumnWidths(table: HTMLTableElement, widths: number[]) {
   const doc = table.ownerDocument
   const total = widths.reduce((a, b) => a + b, 0) || 1
@@ -155,7 +155,7 @@ export function setColumnWidths(table: HTMLTableElement, widths: number[]) {
 
 const colWidths = (cols: HTMLElement[]) => cols.map((c) => parseFloat(c.style.width) || 100 / cols.length)
 
-/** Реальные ширины колонок в пикселях. */
+/** Actual column widths in pixels. */
 export function measureColumns(table: HTMLTableElement): number[] {
   const grid = buildGrid(table)
   const n = columnCount(grid)
@@ -180,7 +180,7 @@ export function measureColumns(table: HTMLTableElement): number[] {
   return Array.from({ length: n }, (_, k) => Math.max(1, edges[k + 1]! - edges[k]!))
 }
 
-// --- Создание -------------------------------------------------------------
+// --- Creation -------------------------------------------------------------
 
 export function createTable(doc: Document, rows: number, cols: number, header = false): HTMLTableElement {
   const table = doc.createElement('table')
@@ -196,7 +196,7 @@ export function createTable(doc: Document, rows: number, cols: number, header = 
   return table
 }
 
-// --- Строки ---------------------------------------------------------------
+// --- Rows -----------------------------------------------------------------
 
 const inHead = (table: HTMLTableElement, r: number) => table.rows[r]?.parentElement?.tagName === 'THEAD'
 
@@ -210,7 +210,7 @@ function ensureBody(table: HTMLTableElement): HTMLTableSectionElement {
 
 export const canInsertRowAbove = (table: HTMLTableElement, rect: Rect) => !inHead(table, rect.r0)
 
-/** Новая строка над/под выделением. Возвращает её индекс или -1. */
+/** Adds a row above or below the selection. Returns its index, or -1. */
 export function insertRow(table: HTMLTableElement, rect: Rect, where: 'above' | 'below'): number {
   const doc = table.ownerDocument
   const grid = buildGrid(table)
@@ -221,7 +221,7 @@ export function insertRow(table: HTMLTableElement, rect: Rect, where: 'above' | 
 
   if (inHead(table, refIndex)) {
     if (where === 'above') return -1
-    // Под шапкой начинается тело таблицы
+    // The table body starts below the header
     for (let c = 0; c < n; c++) tr.appendChild(newCell(doc, 'td'))
     ensureBody(table).prepend(tr)
     return tr.rowIndex
@@ -240,7 +240,7 @@ export function insertRow(table: HTMLTableElement, rect: Rect, where: 'above' | 
       continue
     }
     const model = grid[refIndex][c]?.cell
-    // Сохраняем заголовочную колонку, если она есть
+    // Keep the header column if there is one
     tr.appendChild(newCell(doc, model?.tagName === 'TH' && !refIsHeader ? 'th' : 'td'))
   }
   if (where === 'above') ref.before(tr)
@@ -261,7 +261,7 @@ function deleteRow(table: HTMLTableElement, r: number) {
   if (section && section !== table && !section.children.length) section.remove()
 }
 
-/** Удаляет строки выделения. true — таблица удалена целиком. */
+/** Deletes the selected rows. true means the whole table was removed. */
 export function deleteRows(table: HTMLTableElement, rect: Rect): boolean {
   for (let r = rect.r1; r >= rect.r0; r--) deleteRow(table, r)
   if (table.rows.length) return false
@@ -269,7 +269,7 @@ export function deleteRows(table: HTMLTableElement, rect: Rect): boolean {
   return true
 }
 
-// --- Колонки --------------------------------------------------------------
+// --- Columns --------------------------------------------------------------
 
 export function insertColumn(table: HTMLTableElement, rect: Rect, where: 'left' | 'right'): number {
   const doc = table.ownerDocument
@@ -317,7 +317,7 @@ function deleteColumn(table: HTMLTableElement, c: number) {
   }
 }
 
-/** Удаляет колонки выделения. true — таблица удалена целиком. */
+/** Deletes the selected columns. true means the whole table was removed. */
 export function deleteColumns(table: HTMLTableElement, rect: Rect): boolean {
   for (let c = rect.c1; c >= rect.c0; c--) deleteColumn(table, c)
   if (columnCount(buildGrid(table))) return false
@@ -325,15 +325,15 @@ export function deleteColumns(table: HTMLTableElement, rect: Rect): boolean {
   return true
 }
 
-// --- Объединение и разделение --------------------------------------------
+// --- Merging and splitting -----------------------------------------------
 
 export function canMerge(table: HTMLTableElement, grid: Grid, rect: Rect): boolean {
   if (infosInRect(grid, rect).length < 2) return false
-  // Нельзя объединить ячейки из разных секций (шапка + тело)
+  // Cells from different sections (header and body) cannot be merged
   return table.rows[rect.r0].parentElement === table.rows[rect.r1].parentElement
 }
 
-/** Убирает строки и колонки, в которых не осталось собственных ячеек. */
+/** Removes rows and columns that have no cells of their own left. */
 function compact(table: HTMLTableElement) {
   for (let r = table.rows.length - 1; r > 0; r--) {
     const grid = buildGrid(table)
@@ -342,7 +342,7 @@ function compact(table: HTMLTableElement) {
   for (let c = columnCount(buildGrid(table)) - 1; c > 0; c--) {
     const grid = buildGrid(table)
     if (!grid.every((row) => row[c] && row[c] === row[c - 1])) continue
-    // Ширину исчезающей колонки отдаём соседней
+    // Give the width of the disappearing column to its neighbor
     const cols = getCols(table, columnCount(grid))
     if (cols) {
       const w = colWidths(cols)
@@ -374,7 +374,7 @@ export function mergeCells(table: HTMLTableElement, rect: Rect): Cell | null {
   return target
 }
 
-/** Делит ячейку на две: 'columns' — вертикальной линией, 'rows' — горизонтальной. */
+/** Splits a cell in two: 'columns' with a vertical line, 'rows' with a horizontal one. */
 export function splitCell(table: HTMLTableElement, cell: Cell, dir: 'columns' | 'rows'): Cell | null {
   const grid = buildGrid(table)
   const info = findCell(grid, cell)
@@ -423,7 +423,7 @@ export function splitCell(table: HTMLTableElement, cell: Cell, dir: 'columns' | 
   return fresh
 }
 
-// --- Шапка ----------------------------------------------------------------
+// --- Header ---------------------------------------------------------------
 
 export function toggleHeader(table: HTMLTableElement) {
   const doc = table.ownerDocument
@@ -453,14 +453,14 @@ function retag(cell: Cell, tag: string) {
   cell.replaceWith(next)
 }
 
-// --- Навигация и буфер ----------------------------------------------------
+// --- Navigation and clipboard ---------------------------------------------
 
 export function siblingCell(table: HTMLTableElement, cell: Cell, step: 1 | -1): Cell | null {
   const cells = Array.from(table.rows).flatMap((r) => Array.from(r.cells))
   return cells[cells.indexOf(cell) + step] ?? null
 }
 
-/** Копия выделенного прямоугольника в виде отдельной таблицы. */
+/** Copy of the selected rectangle as a separate table. */
 export function extractTable(table: HTMLTableElement, rect: Rect): HTMLTableElement {
   const doc = table.ownerDocument
   const grid = buildGrid(table)
@@ -476,7 +476,7 @@ export function extractTable(table: HTMLTableElement, rect: Rect): HTMLTableElem
   return out
 }
 
-/** Вставляет содержимое таблицы source в ячейки начиная с cell, при необходимости добавляя строки и колонки. */
+/** Pastes the contents of the source table starting at cell, adding rows and columns if needed. */
 export function pasteCells(table: HTMLTableElement, cell: Cell, source: HTMLTableElement): Cell[] {
   const start = findCell(buildGrid(table), cell)
   if (!start) return []

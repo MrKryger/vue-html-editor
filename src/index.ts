@@ -2,7 +2,7 @@ import type { App, Plugin } from 'vue'
 import HtmlEditor from './components/HtmlEditor.vue'
 import { optionsKey, type PluginOptions } from './options'
 
-/** app.use(HtmlEditorPlugin, { ...общие настройки }) */
+/** app.use(HtmlEditorPlugin, { ...shared options }) */
 export const HtmlEditorPlugin: Plugin<[PluginOptions?]> = {
   install(app: App, options: PluginOptions = {}) {
     const { componentName = 'HtmlEditor', ...shared } = options
@@ -22,7 +22,7 @@ export { en, ru, type Messages } from './locale'
 export { defaultColors, defaultFonts, defaultFontSizes, defaultToolbar } from './types'
 export type { BuiltinButton, CustomButton, FontOption, ToolbarItem } from './types'
 
-// Подсказки типов для глобального <HtmlEditor> в шаблонах
+// Type hints for the global <HtmlEditor> in templates
 declare module 'vue' {
   interface GlobalComponents {
     HtmlEditor: typeof HtmlEditor
